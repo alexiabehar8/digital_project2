@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mama's Cake - Paper Trail</title>
+    <link rel="stylesheet" href="https://use.typekit.net/fkw6zjl.css">
+    <style>
+        * {
+            font-family: "antarctican-mono", sans-serif;
+            font-weight: 400;
+            font-style: normal;
+            color: rgb(87, 8, 8);
+        }
+
+
+        body {
+            background-color: #ffffff;
+            margin: 0;
+            padding: 0;
+        }
+
+        .flex-container {
+            display: flex;
+            text-align: left;
+            flex-direction: column;
+            margin-top: 5vh;
+            margin-left: 2vw;
+            margin-right: 2vw;
+            gap: 2vh;
+        }
+
+        .flex-mamas-cake {
+            font-style: italic;
+        }
+
+        .flex-recipe-label,
+        .flex-recipe-body {
+            display: grid;
+            grid-template-columns: 25% 20% 30% 10%;
+            gap: 1vw;
+        }
+
+        img{
+            max-width: 580px;
+        }
+
+        @media (max-width: 393px) {
+            .flex-recipe-label,
+            .flex-recipe-body {
+                grid-template-columns: 1fr;
+                gap: 3vh;
+            }
+            
+            .flex-recipe-label {
+                display: none; /* Hide labels on mobile since each section will be self-evident */
+            }
+            
+            .card-body.ingredients::before {
+                content: "Ingredients";
+                display: block;
+                font-weight: 400;
+                margin-bottom: 1vh;
+                font-size: 1rem;
+            }
+            
+            .card-body.notes::before {
+                content: "Notes";
+                display: block;
+                font-weight: 400;
+                margin-bottom: 1vh;
+                font-size: 1rem;
+            }
+            
+            .card-body.steps::before {
+                content: "Steps";
+                display: block;
+                font-weight: 400;
+                margin-bottom: 1vh;
+                font-size: 1rem;
+            }
+
+            .modal {
+                width: 85vw;
+                max-width: 85vw;
+            }
+            
+            .card-body.steps ol {
+                padding-left: 35px;
+                margin-left: 3px;
+            }
+
+            img{
+            max-width: 380px;
+        }
+        }
+
+        .card-recipe {
+            text-align: left;
+        }
+
+        .card-body {
+            text-align: left;
+        }
+
+        ul, ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .modal {
+            position: fixed;
+            transition: opacity 200ms ease-in-out, transform 200ms ease-in-out, filter 200ms ease-in-out, left 800ms ease-in-out, top 800ms ease-in-out, bottom 800ms ease-in-out, width 800ms ease-in-out, max-width 800ms ease-in-out;
+            border: 1px solid rgb(87, 8, 8);
+            border-radius: 10px;
+            background-color: white;
+            width: 600px;
+            max-width: 80%;
+            max-height: 80vh;
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(0);
+        }
+
+        .modal.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .modal.dimmed {
+            opacity: 1;
+            transform: scale(1);
+            filter: brightness(0.4);
+            pointer-events: none;
+        }
+
+        .modal.stacked {
+            opacity: 1;
+            transform: scale(1);
+            filter: brightness(1);
+            pointer-events: none;
+        }
+
+        .modal.stacked.top {
+            pointer-events: all;
+            cursor: pointer;
+        }
+
+        .modal-header {
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgb(87, 8, 8);
+        }
+
+        .modal-header .title {
+            font-size: 1.25rem;
+            font-weight: 400;
+        }
+
+        .modal-header .close-button {
+            cursor: pointer;
+            border: none;
+            outline: none;
+            background: none;
+            font-size: 1.25rem;
+        }
+
+        .modal-body {
+            padding: 10px 15px 15px 15px;
+            overflow-y: auto;
+            max-height: 60vh;
+        }
+
+        #overlay {
+            position: fixed;
+            opacity: 0;
+            transition: opacity 200ms ease-in-out;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, .5);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #overlay.active {
+            opacity: 1;
+            pointer-events: none;
+        }
+
+        #overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.no-scroll {
+            overflow: auto;
+        }
+
+        .popup-link {
+            background: none;
+            border: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: #0645AD;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline;
+            text-align: left;
+        }
+
+        .popup-link:hover {
+            color: #0B0080;
+            text-decoration: underline;
+        }
+
+        .popup-link:active {
+            color: #5A3696;
+        }
+    </style>
+</head>
+<body>
+    <div class="flex-container">
+        <div class="flex-mamas-cake">
+            Mama's Cake
+        </div>
+
+        <div class="flex-recipe-label">
+            <div class="card-recipe ingredients">Ingredients</div>
+            <div class="card-recipe notes">Notes</div>
+            <div class="card-recipe steps">Steps</div>
+        </div>
+
+        <div class="flex-recipe-body">
+            <div class="card-body ingredients">
+                <ul>
+                    <li>2 cups dried fruit, soaked in a 1:1 ratio of rum and port for <button class="popup-link" data-popup="history">at least 2 days (see note)</button></li>
+                    <li>1 cup unsalted butter, at room temperature</li>
+                    <li>1 cup granulated sugar</li>
+                    <li>1 teaspoon rum extract</li>
+                    <li>3 teaspoons vanilla extract</li>
+                    <li>1 teaspoon almond extract</li>
+                    <li>2 tablespoons gravy browning or blackstrap molasses</li>
+                    <li>3-1/3 cups of all-purpose flour</li>
+                    <li>4 teaspoons baking powder</li>
+                    <li>1 teaspoon salt</li>
+                    <li>Zest of 1 large orange</li>
+                    <li>Half of a fresh nutmeg, grated</li>
+                    <li>2 teaspoons cinnamon</li>
+                    <li>2 teaspoons mixed spice (see note)</li>
+                    <li>Go to bed</li>
+                    <li>6 large eggs, at room temperature</li>
+                </ul>
+            </div>
+
+            <div class="card-body notes">
+                <ul>
+                    <li>Ideally, you should begin making the cake five and a half months before you want to eat it, but in a pinch you can start two weeks in advance. Soak the raisins, sultanas, cherries, and/or currants and prunes in the mixture of rum and port for up to a year, or two days at minimum.</li>
+                    <li>You can usually find mixed spice in the spice section of the grocery store, but there are many recipes online to make your own. Pumpkin pie spice can be used as a substitute in a pinch.</li>
+                </ul>
+            </div>
+
+            
+            <div class="card-body steps">
+                <ol>
+                    <li>Preheat the oven to 250°F, and line an eight-inch-round, six-inch-tall loose-bottomed cake pan with parchment paper extending an inch above the sides.</li>
+                    <li>Beat the butter and sugar in a stand mixer with a paddle attachment until it is light and fluffy. While the mixer is running, slowly add rum, vanilla, and almond extracts, and gravy browning or molasses. Whisk the flour, baking powder, salt, zest, and spices in a separate bowl.</li>
+                    <li>While the mixer is running slowly, add eggs (one at a time) and flour alternately, beating well after each addition. If the batter curdles, your eggs were probably too cold, but the flour will fix this and you should end up with a smooth batter. Mix until just combined.</li>
+                    <li>Strain the soaked fruit over a bowl; reserve the soaking liquid. Since your two-day-soaked fruit will not be soft enough to disintegrate into the cake, put it in the food processor for a few seconds. Pour the fruit into the batter and mix until just combined.</li>
+                    <li>Pour the batter into the prepared one eight-inch pan and bake for about 2.25 hours, depending on how hot your oven runs.</li>
+                    <li>While the cake is still warm, spoon some of the leftover liquid from the soaked fruit over the top. Let the cake cool to room temperature in the pan, then wrap it up in greaseproof paper, and store in a cool, dark place for 24 hours.</li>
+                    <li>After 24 hours, remove the greaseproof wrapping, and poke small holes in the cake with a skewer before pouring four tablespoons of soaked fruit liquid on top before re-wrapping. Do this every day for a week.</li>
+                    <li>Keep in a cool, dry place for an additional week before eating as is, or covering with fondant for a celebration. Because of the alcohol content, the cake will keep up to a year in a cool, dry, dark, place, or indefinitely in the fridge or freezer.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay"></div>
+
+    <script>
+        // Content database - Add your essays here
+        const popupContent = {
+            history: {
+                title: "A Personal History of Jamaican Black Cake",
+                content: `Corrine Collins <br><br>Diasporan daughter, raking the soil for a map, a glint of my mama’s gold, a bone to call my own.<br><br>–Desiree C. Bailey, “Guesswork”<br><br>
+
+                It can take up to a year to make a good Jamaican black cake. The fruit should be soaked in wine and rum for at least six months, then combined with creamed butter, sugar, spices, and gravy browning (burned sugar) before being baked and repeatedly doused in the rum and wine mixture. The result is a cake that is rich, velvety, and dense, with aromas of vanilla, almond, nutmeg, and cinnamon. As a child I sat and watched my grandmother beat the butter and sugar until they were white: I’d wake up to the sound of the mixer whizzing, and sneak little tastes of the mixture before she added the rum. This is a cake I made with her many times, but she died before I was old enough to taste it because of the alcohol content.
+                <br><br>Mama’s Cake was a staple at weddings and Christmase , as black cakes are, but her particular recipe went with her when she passed. Although I was there on so many mornings, walking sleepy-eyed into the kitchen as she was scooping fruit into the batter, I cannot recall the exact measurements or method. As such, the cake has become a mystery and a myth, something I hear about at family gatherings (“This cake is good, but it’s not Mama’s Cake”), in stories (“Are you sure you don’t remember how to make it, Corrine? You’re the one who would know”), and in my own head as I trawl recipes to stitch together a semblance of what once was. Underneath this searching is the unspeakable loss of our family matriarch, and a grief that has not subsided in the almost twenty-five years since her death. I was the last person to speak to her before she passed. She was lying in a hospital bed as my mother held the phone to her ear; my voice gently uttered the words “I love you” before I hung up the phone. It rang again a few minutes later and my mother told my father she was gone. Later that night, part of my extended family came to mourn with us, and we ate a chocolate cake I had made for my father’s birthday the day before. As I sat there in my pajamas, I wept: I knew this was the last time we would all be together as we had been. She was the person who held us all together, who cared so deeply for everyone, and who turned strangers into family. We would never be the same.
+               <br><br>I am certain that if Mama had lived longer she would have given me the recipe, and the loss of her is magnified by the loss of this inheritance. The recipe could’ve been my only tangible reminder of her, but instead it is one of many pieces of lost knowledge. In my efforts to recreate the cake I have turned to the archives of my family and our collective memory–traces of embodied memory, taste, and sensation–in addition to those of the Jamaican diaspora. In my search I have found the history of Black ingenuity, creativity, and resistance that underpinned Mama’s recipes and the others that came before it, in addition to a sublimated knowledge that has been buried, ignored, and misattributed.
+                <br><br>The archive is replete with <button class="popup-link" data-popup="recipe">various absences: the absence of recipes</button>  for what we now call “black cake,” in addition to missing names of the people (presumably women) who created it. In the Oxford Companion to American Food and Drink, the entry on Jamaican black cake notes that it emerged in the eighteenth century as English women began to “darken plum cake with treacle” or molasses. The cake also appears in the writings of the novelist Lydia Maria Child and the poet Emily Dickinson.i In The American Frugal Housewife, Child mentions wedding cake made with molasses, noting that “a little molasses makes it dark colored, which is desirable”; Emily Dickinson’s 1883 “manuscriptrecipe” for black cake appears as lines of poetry, “2 Nutmegs. / 5 teaspoons / Cloves – Mace – / Cinnamon”. Yet all of these accounts, some published around the time slavery was abolished in Jamaica, obscure the labor of black cake’s production. The scant reference to colonial commodity obscures the unnamed, uncredited Black cooks who likely developed the recipe, and the exploited laborers who grew, cultivated, and processed the necessary ingredients. They have been disappeared, but they speak to me like Paule Marshall’s kitchen poets. While Child and Dickinson are recognizable poets and authors, the kitchen poets of Marshall’s family, and indeed my own, do not “look like poets” or “do what poets were supposed to do”; yet they give us the poetry of their survival, which sometimes takes the shape of a recipe. I imagine my grandmother slipping her life lessons into the batter just as the kitchen poets in Edwidge Danticat’s Krik? Krak! slip poems into soup. The form of the recipe is a repository of what was past, is present, and will be in the future, something that can never be complete because of what has come before it, and what will come after it.ii
+                <br><br>The absence of “black cake” in the Jamaican cooking archive is significant because the cake appears under multiple changing names. Although Dickinson uses the name “Jamaican Black Cake” in her 1883 manuscript recipe, a fact that definitely bears more researching for its potential connection to histories of racialization, it appears elsewhere as Christmas pudding or Christmas cake, or is absent altogether. Caroline Sullivan’s The Jamaica Cookery Book (1893), the first book on native cookery in Jamaica, includes recipes for coffee cakes, orange cakes, and lemon and cocoanut [sic] cakes, but there’s no mention of black cake or plum pudding. In the first Jamaican recipe book, the absence of black cake/plum pudding/Christmas pudding is significant, especially since Dickinson’s recipe was published only ten years before Sullivan’s volume. I don’t know why it isn’t there.
+                <br><br>Almost one hundred years later, the cake appears in Norma Benghiat’s Traditional Jamaican Cookery, as <button class="popup-link" data-popup="christmas">“Christmas Pudding,”</button> alongside a brief history of the cake’s development. Benghiat roots black cake in resistance, as she describes the cake’s association with the <button class="popup-link" data-popup="jonkunoo">Jonkunoo Parade</button> , a yearly celebration during which enslaved people “lived in a world of make-believe,” where they could mock their enslavers and imagine otherwise worlds. Benghiat connects her personal memories of the Junkunoo Parade progressing down her street as a child, and the mixed excitement and fear she felt, while noting the important legacy of this celebration: Christmas is a special time for Caribbean descendants of enslaved Africans, just as it was for our ancestors. Black cake appears in this context of resistance because it is a food that has been recuperated, and Benghiat notes that the Christmas pudding was part of the “masters’ Christmas fare,” but inaccessible to those who made it. As Benghiat connects black cake to the subverted racialized power dynamics of Junkunoo, she situates the contemporary making and eating of Christmas pudding/cake as a reclamation of what was stolen. The cake is now part of a Christmas “ritual” that is commonplace in Caribbean households, a repeated and sacred act that we were once denied the fruits of. In sharing these local and personal histories, Benghiat gives due credit for labor and creativity that has been erased and marginalized.
+
+                <br><br>As I read Benghiat’s nod to the unseen cooks who developed what is now a global Caribbean tradition, I think of the ways that diaspora requires us to be creative in composing a story with the fragments of the archive.iii In my search for Mama’s Cake I have learned that recipes are a snapshot: <button class="popup-link" data-popup="susan">they cannot contain the variations and versions of themselves that exist before the recorded document, or those to come.</button>Mama’s Cake was something to be excavated from the soil of our family history, but as I studied Christmas pudding/rum cake/black cake recipes in Jamaican cooking compendiums, I saw the gaps between the names, the ingredients, and the generations. 
+                <br><br>These recipes are records that have been changed and added to, and are only a portion of what exists unrecorded in the memories of bakers across the Caribbean and its diasporas. Although I am reluctant to turn to the future, to focus on the newness of a thing I can construct with memories of my grandmother, it is what I have had to do. Yet, in this shift of focus I can still be guided by the knowledge I do have. I can begin where I know she began—with creamed butter and sugar—and move through the recipe archive to build a cake that honors the voices of a chorus of cooks. Ultimately, my turn to the recipes of the past is also a turn to the future: a way to connect with my grandmother and our ancestors.
+                <br><br>As I make my black cake I pour equal parts of me and my grandmother into the batter. I know I don’t do everything as she did, but I also know recipes are not only things to be recovered and protected, but ground to be built upon. Regardless of how it changes or stays the same, of how many times I under-beat the butter or forget to let the eggs come to room temperature, every time I make it we are there together in the kitchen. This year I will make it with my child before carrying it across the Atlantic Ocean to share with our family, whom we haven’t seen for over three years. And Mama will go with us, living in the cake and in our hearts.`
+            },
+            jonkunoo: {
+                title: "Jonkunoo Parade",
+                content: `<img src="https://jis.gov.jm/media/JohnXcanoe.jpg"></img>Jonkonnu Parade,is one of the oldest traditions performed by enslaved Africans on the three holidays: Christmas Day, Boxing Day and New Year’s Day.`
+            },
+            christmas: {
+                title: "Christmas Pudding",
+                content: `Norma Benghiat <br><br>Christmas has always had special significant for us, since the days of slavery. It was the most important holiday for the slaves, who received only three days’ holiday all year: Christmas Day, Boxing Day and New Year's Day. Relieved of their hard toil, they would shed their ragged oznaburg clothing, and dress themselves in fine clothes and trinkets. On those days they lived in a world of make believe; they adopted important English names and a certain amount of licence was allowed them in their relationship with their masters.
+            <br><br>Boxing Day was the day for John Canoe or Jonkunoo dancing, part of an elaborate parade through the streets of the town. During the nineteenth century, the centre of attraction at the parade was the procession of the rival <button class="popup-link" data-popup="girls">Blue and Red set girls</button>, an entirely Jamaican custom. M. G. Lewis describes such a procession in Journal of a West Indian proprietor (1834): 
+            <br><br>First marched Britannia; then came a band of music; then the flag; then the Blue king and Queen–the Queen splendidly dressed in white and silver (in scorn of the opposite party, her train was borne by a little girl in red); His Majesty wore a full British Admiral's uniform, with a white satin sash, a huge cocked hat with a gilt paper crown on top of it. These were immediately followed by ‘Nelson's car’, being a kind of canoe decorated with blue and silver drapery and with ‘Trafalgar’ written on the front of it; and the procession was closed by a long train of blue grandees (the women dressed in uniform of white with robes of blue Muslin), all princes, Dukes and Duchesses, every mother's child of them.
+            <br><br>The music that accompanies the Jonkunoo has a peculiar air that cannot be mistaken. It conjured up in me, as a child, a mixture of excitement and fear. We lived then in Spanish Town, on a street which led to the market and hence was a favourite route for the Jonkunoo. They came down the street accompanied by musicians and a crowd of people. Each of them-the Devil, Horsehead, Woman, <button class="popup-link" data-popup="actor">Actor Boy</button>, Policeman–was masked. I was terrified of the Devil, so at the first sound of the Jonkunoo music I would run into the house, position myself behind half-shuttered jalousies, and view them from this from this protection.
+            <br><br>The Christmas pudding was part of the masters’ Christmas fare. Now every year, as Christmas approaches, each household starts the ritual of soaking the fruits for the pudding. It is all part of the excitement of the season. The recipe is that still iwntroduced by the English–and almost all the ingredients called for are imported–but we have added our own rum.`
+            },
+            girls: {
+                title: "Red Set Girls",
+                content: `<img src="https://smarthistory.org/wp-content/uploads/2022/06/RedSetGirls.jpg"></img>Isaac Mendes Belisario, “Red Set Girls and Jack in the Green” from Sketches of Character, In Illustration of the Habits, Occupations, and Costume of the Negro Population in the Island of Jamaica, (1837–38), hand-painted lithographic print `
+            },
+            actor: {
+                title: "Actor-Boy",
+                content: `<img src="https://smarthistory.org/wp-content/uploads/2022/07/ActorBoy-scaled.jpg">Isaac Mendes Belisario, “Koo Koo, or Actor Boy” (previous page) from Sketches of Character, In Illustration of the Habits, Occupations, and Costume of the Negro Population in the Island of Jamaica, (1837–38), hand-painted lithographic prints `
+            },
+            susan: {
+                title: "Recipes for Reading: Summer Pasta, Lobster a la Riseholme and Key Lime Pie",
+                content: `Susan J Leonardi <br><br>I had planned to begin by giving you my recipe for peach upside down cake, but it’s a hundred degrees out, and advising readers to turn on their ovens, even if only for half an hour (which is all the cake takes to bake), seems a bit of gratuitous nastiness. I have decided to give you instead my recipe for the only dinner besides green salad and sourdough bread that sounds good to me in such intemperate weather. Summer pasta. I used to call this dish pasta salad, but when heavily, saltily, soggily dressed macaroni of that name began appearing in frozen-food cases and deli sections of every supermarket, I faltered. I changed definitively when, recently, a flight attendant served me “pasta salad” (no choice) for lunch. My summer pasta, in contrast to that concoction, is lovely, sophisticated, delicious, and–because you can assemble the “sauce” while you boil the water and cook the pasta–quickly prepared.
+                <br><br>In a large bowl put a third of a cup of good olive oil; a teaspoon of salt; some freshly ground pepper; a handful of fresh basil, oregano, and parsley, chopped (or half a teaspoon each of the same herbs dried); two cloves of garlic, crushed; three chopped ripe tomatoes; a bit of finely chopped onion; half a pound of lightly cooked asparagus (if it’s in season) in bite-sized pieces; a couple of tablespoons of wine vinegar or lemon juice; a handful of cheese (Parmesan, Romano, or chopped, skinned Brie); and a quarter cup of olives of any sort, capers, marinated artichoke hearts, or a combination of these. Anchovy fanciers–like the first reviewer of this piece–might like to add two rinsed, filleted, and finely chopped salt-packed anchovies. A few slices of marinated dried tomatoes are nice, too. Cook a pound of linguine, fettuccine, or other pasta (just be sure it’s imported) until you can bite into it without crunching (al dente), drain, pour into the bowl, and toss until the cheese melts. Let it sit for a minute or two if you’re not in a hurry, toss again, and serve. You can leave anything out of this recipe except the pasta and the olive oil.
+                <br><br>The remainder of this essay is an attempt to explore the nature of the act I have just <button class="popup-link" data-popup="performed">performed</button>–the giving of a recipe–which seems to me to have some interesting relationships to both reading and writing. The “nature” I explore here is that of the giving of the recipe and not simply of the list of ingredients and the directions for assembling them. Such a list alone is, in fact, surprisingly useless, even for a fairly experienced cook, and surprisingly seldom encountered. Occasionally one finds this sort of recipe on a supermarket rack next to the main ingredient. Sometimes I get offers in the mail for a whole recipe box filled with such lists and directions. But I have never been tempted to buy one, and although I may pick up a recipe from the supermarket rack, I never try it. I think I can safely claim that a cookbook that consisted of nothing but rules for various dishes would be an unpopular cookbook indeed. Even the root of recipe–the Latin recipere–implies an exchange, a giver and a receiver. Like a story, a recipe needs a recommendation, <button class="popup-link" data-popup="recipe">a context,</button> a point, a reason to be.
+                <br><br>A recipe is, then, an embedded discourse, and like other embedded discourses, it can have a variety of relationships with its frame, or its bed. I want to consider here several examples of such relationships in order to make some claims about the significance of this discourse as a narrative strategy. One example will be my own summer pasta, but at the risk of rushing you through this course (it serves four, by the way), I would like to consider first a possible dessert, red devil’s food cake.
+                <br><br>This recipe comes from a widely used American cookbook, The Joy of Cooking, by Irma S. Rombauer, and I begin here because it seems easier to account for a recipe in a cookbook than for a recipe in a novel or a recipe in an essay, even an essay about cooking and narrative. The Joy of Cooking, first published in 1931, has gone through numerous revisions and reprintings. Bookstores carry the latest edition in three different formats–a clothbound book, a regular paperback, and a spiralbound paperback for easy, handless handling. The variety attests to the book’s popularity. The fourth edition, the one I use here, mostly because it is the one I use at home, came out in 1951. In the introduction to this edition, Rombauer credits her daughter, <button class="popup-link" data-popup="marion">Marion</button>, beginning at this date to be acknowledged as co-author, with insisting on an introduction. Without an introduction, the younger woman says, how will readers know “that an ingredient in parenthesis means ‘optional’ and ‘chocolate’ means the bitter kind unless otherwise stated?” In response to her mother’s concern that readers will not bother with an introduction, Marion Rombauer Becker suggests, “Perhaps they will if you tell them 
+                a story.”
+                <br><br>The story that Irma Rombauer tells to entice the reluctant reader has nothing to do with cooking. An old handyman with a wooden leg almost drowns in a farmer’s ditch and says after his rescue that what terrified him most was the thought that his wooden leg might warp. Rombauer uses this narrative to point out that “correct preparation, cooking and timing of food” should be of more concern to the cook than a “decorated cake or a fancy salad.” The narrative does not, however, serve the purpose the insistent daughter is claimed to have had in mind. It does not, that is, tell us that parentheses mean optional and chocolate means the bitter kind. But although this story fails to do what it was supposed to do, the story’s frame–the dialogue between mother and daughter–does tell us that parentheses mean optional and chocolate means the bitter kind. Still, we see that the information has come to us indirectly, perhaps as a sort of compromise between the daughter, who asked for a straightforward exposition or definition of conventions, and the mother, who presumably assumed that her readers would recognize recipe shorthand without having to be told.The canny mother, of course, believes no such thing, but by attributing to her daughter the less flattering view of the reader–in need, that is, of explanation–Rombauer manages to impart the information while seeming to think it unnecessary; she creates, in this process of constructing the implied reader, personas for both herself and her daughter. The literality of these personas is borne out in a later, much <button class="popup-link" data-popup="joy">revised edition</button> of The Joy of Cooking, published after the mother’s death. In this introduction, renamed “Foreword and Guide,” Marion Rombauer Becker does away with her mother’s coy indirections and explains straightforwardly that parentheses indicate that an ingredient is optional (she continues, somewhat redundantly, that “its use may enhance, but its omission will not prejudice, the success of a recipe”) and that “milk means fresh whole milk; chocolate means bitter baking chocolate…[and] condensed canned soup…is to be used undiluted.”
+               <br><br>The daughter thus significantly alters the context of the recipes that follow by removing the dialogue and the “story" (like the recipe itself a mark of relationship between mothers and daughters) and replacing them with straight exposition. This is not to imply that the 1963 edition completely deletes all narrative elements–it would be a much less popular cookbook if it did–but it significantly reduces them, to the detriment, I suggest, of the appeal and usability of the recipes in the book. The case of the red devil’s food cake provides an apt illustration. In the earlier edition, Rombauer includes this recipe under “Chocolate Cakes,” part of the section entitled “Cakes and Cookies,” which begins with the enticing and punning claim, “If you wish to be glamorous, become a cake baker. It is a simple accomplishment, rewarding beyond its desserts!” The same section, with an expanded title, begins in the later edition with the more prosaic and obvious, “At weddings and birthdays, a cake can become the center of interest…“But an even more noteworthy change is that in the later edition there is no subsection “Chocolate Cakes” and the number of recipes for chocolate cake has been reduced from fifteen to five. One 
+                <br><br>victim of this purge is red devil’s food cake.
+                <br><br>I lament its absence not because I am fond of red devil’s food cake. In fact, although I have made ten of the fifteen chocolate cakes (plus a couple of others, which are, for various reasons, in different sections of the book), I have never been tempted to try the red devil’s food. The reason for both my omission and my lamentation hinges on the subsection “Chocolate Cakes,” which opens with Rombauer’s reflection, “After entertaining I often wonder whether it is worth while to bake anything but chocolate cake. What unusual quality gives this particular food such an overwhelming popularity?” Rombauer’s enthusiasm for chocolate cake is obvious and contagious, and her assurance of its universal popularity a promise of satisfaction to the reader and cook. The recipes that follow are, then, all embedded by and embued with this enthusiastic introduction and framed by the pledge that each recipe in the section has been “very carefully chosen…[and is] distinctive in flavor and texture.” In addition to the general information about cakes, in addition to the comments about chocolate cakes, each recipe occasions a further comment. Of red devil’s food cake Rombauer remarks, “Generally popular–but not with me, which is not to be taken as a criterion, ‘likes’ being what they are.”
+                <br><br>One assumes that the daughter agreed with this judgment and therefore left the recipe out of her revised edition. What has happened, however, is that the omission of this recipe, along with the deletion of the subsection, again significantly alters the context of every other recipe. Such remarks as Rombauer’s “popular–but not with me” construct an identifiable authorial persona with whom the reader not only can agree or argue but is encouraged to agree or argue. The inclusion of recipes she herself would not bother with enhances the value of the recipes she does bother with. Each recipe in the subsection helps establish the criteria for the reader’s decision about which recipe is, under present circumstances, most appropriate; each recipe thus (in a sort of Grand Tradition of recipe sharing) comments on every other recipe in the section. This embedded discourse, then, elicits reader response in the adventure of cooking in a way that the less thoroughly embedded and commented-on recipes in the later edition cannot.
+                <br><br>The pattern persists: Becker systematically eliminates attempts to include the reader as an active participant. The earlier edition has, for example, a recipe titled “Open-Faced Apple Pie with Crumb Topping.” The directions for preparing this dessert are simple and atypical: “A Montana fan writes that she concocted a sure-fire, he-man pie by baking by my rule an open-faced apple pie…topped with the crumb mixture given under Apple Paradise.” This addition to previous editions encourages the reader to modify and combine, and it offers a reward for doing so: inclusion in the next edition of the book. Not only is the modification itself included, but something of the persona of the modifier is included as well–”sure-fire” and “he-man” are, the reader knows, not words that Rombauer would use to describe her own handiwork. Rather they come directly from and characterize the Montana fan. Daughter Marion, succumbing no doubt to the fifties’ penchant for science in the kitchen, reduces all this encouragement, fun, and companionship by eliminating such modifications.
+                <br><br>Reduced, too, in the Becker edition are references to literary texts and authors. Rombauer describes “Cottage Pudding” as something “Jane Austen would probably have pronounced…only ‘moderately genteel.’…”She quotes Fielding, rather gratuitously, tells anecdotes about famous cookbook writers and cooks of the past, and refers to Willa Cather’s Death Comes for the Archbishop. Marion Becker retains only the last reference but replaces the mother’s “kindly prelate”–a friendly phrase–with “the archbishop,” thus distancing herself from her mother’s fond familiarity with the text. With these omissions and alterations the recipes become, again, less embedded, and the implicit claim to literariness established by the intertextual references disappears almost entirely.
+                <br><br>Finally, and perhaps most important, the shift away from recipe as highly embedded discourse akin to literary discourse moves the recipe away from its social context as well. In the earlier Joy there is, as in more openly literary discourse, a cast of characters. Besides the famous cooks, historic personages, and authors, we meet in its pages Mary, Jane, Adele, Mrs. Nina Mayer, Ruth Buchan, Faith, and the Rombauer household cook. All these women and more contribute comments and recipes or variations on recipes. Adele, for example, consents to share her children’s favorite Christmas cake. The foreword introduces the illustrator, Ginnie Hoffman, as a friend of Marion’s and introduces Marion herself. It repeats the dedication of the earlier edition to a friend who helped with the work from the beginning and who compiled the “admirable index,” Mary Whyte Hartrich. And, as I have already claimed, the author herself takes on a palpable personality. She jokes, cajoles, condemns, informs, and reflects and, in the process, creates a persona who approaches the first-person narrator of fiction or autobiography, a narrator with faults and failures as well as charms. She says, for example, to introduce the section on sauces, “Having once been asked my opinion of a newcomer I gave it unhesitatingly. ‘She is the kind of person who serves gray gravy.”’ I red this anecdote as a neophyte cook, took it to heart, and have been scrupulous ever since about the color of my sauces. How I would hate to be the object of that sharp tongue. Needless to say, Marion Becker does not reproduce the comment. Nor does she tell us, as her mother does, that the “Jelly Roll” is the first cake young Irma attempted. In fact, one cannot imagine the reviser of this book ever having made either a first cake or a cutting remark.
+                <br><br>In the earlier Joy, the establishment of a lively narrator with a circle of enthusiastic and helpful friends  reproduces the social context of recipe sharing–a loose community of women that crosses the social barriers of class, race, and generation. Many women can attest to the usefulness and importance of this discourse: mothers and daughters–even those who don’t get along well otherwise–old friends who now have little in common, mistresses and their "help," lawyers and their secretaries–all can participate in this almost prototypical feminine activity.
+                <br><br>Before I discuss some of the significant nuances of this activity, however, I want to call attention to the dissolution in the Becker edition of this female community. The foreword now thanks–in place of various friends–home economists, consultants, and male chefs. The dedication mentions Irma Rombauer but primarily acknowledges Becker's husband, John, for both support and, more important here, "crisp, creative editing." While I don't mean to imply that Mr. Becker is the villain of the piece, I am suggesting that the intrusion of masculine figures into the heretofore women's world has significantly altered the context of the recipes. The embedded discourse, which is so clearly gendered discourse as well, has a bed of complex feminine meanings. The entrance of the male into the woman's bed cannot help but alter those meanings. This newly authoritative, crisply edited edition no longer can claim (or would want to claim) the subtitle of the 1931 edition: A Compilation of Reliable Recipes with an Occasional Culinary Chat.
+                <br><br>I am not attempting here to imply a distinctive feminine cookbook tradition. Like any generalization about a feminine literary tradition, generalizations about a feminine cookbook tradition would be plagued with theoretical pitfalls and irritatingly insistent exceptions, and I am not, of course, suggesting that men can't and don't cook or occasionally share recipes (I'm told that such sharing has become a trend in some yuppie masculine circles) or write chatty cookbooks. It is interesting, however, that Betty Fussell in her Masters of American Cookery notes (without mentioning gender) that of her "masters" (M. F. K. Fisher, James Beard, Craig Claiborne, and Julia Child) Beard is the "most practical" for "straight cooking information" and Claiborne, who "lays out his recipes with the sequential tidiness and economy of a good newspaper columnist," the most methodical (64, 65). By contrast, M. F. K. Fisher's elaborately embedded recipe collections, as much essays as cookbooks, are more obviously literary texts–and, to me at least, more conducive to good cooking–than any other cookbooks I know.
+                <br><br>But since I so hurriedly snatched away the summer pasta, you must by now be eager to get on with something more substantial than red devil's foodcake and cookbooks. I will, therefore, explore the feminine meanings of reliable recipes and culinary chats in two texts whose genre, the comic novel, lays undisputed claim to the literary. One of them, Mapp and Lucia, by E. F. Benson, will provide the promised main course as well as establish connections between a feminine reading of recipes (and recipe withholding) and narrative itself. You may wonder why, after my sinister implications about John Becker's "crisp, creative editing," I have chosen here a male-authored text; I can only say that Benson–one of those importunate exceptions–knows something about recipe sharing, or, to be more accurate, recipe withholding, and that perhaps his gender-diffused background assisted in the acquisition of this "feminine" knowledge. (His father, holder of that eminently patriarchal position the archbishopric of Canterbury, married a young cousin whom he had educated to the role of churchman's wife from her twelfth year; but she, possibly in quiet revolt against this Pygmalion scenario, "shared the last thirty years of her life and a large four-poster bed with Lucy Tait, daughter of the previous Archbishop of Canterbury," claims Stephen Pile in his introduction to the new Hogarth edition of Mrs. Ames. Pile adds that "of Mrs. Benson's [four] children none married, none reproduced,…and all were happier in the company of their own sex." I think Pile's phrasing here is inaccurate. Benson may not have been physically attracted to women, but the only friends of his whom Pile mentions are all three women. Benson seems, like Georgie in the Lucia books–Georgie of whom Queen Lucia informs us "the most important ingredients in his nature were womanish" –to have been quite happy in the company of women.)
+                <br><br>Like Georgie, Lucia's admirer and subsequent husband of convenience, Benson's texts are surprisingly free of masculinity, a judgment my readers must take in the spirit of the male critics who proclaim a woman writer surprisingly possessed of masculinity–that is, as a compliment. At any rate, Benson's lobster a la Riseholme sequence displays admirable accuracy in ferreting out some of the meanings of the recipe. When Lucia rents a summer house in Tilling, prior to her permanent removal there, she proposes to treat Tillingite society to her famous luncheon dish, lobster a la Riseholme, the reputation of which has presumably preceded her. Miss Elizabeth Mapp, Tilling's heretofore reigning presence, tries unsuccessfully to anticipate the dish and produces "something resembling lumps of India rubber…swimming in a dubious pink gruel" (553). Lucia persists in her refusal to reveal her secret; when Miss Mapp asks for the recipe Lucia changes the subject "without attempt at transition." The narrative continues, "This secretiveness was considered unamiable, for the use of Tilling was to impart its culinary mysteries to friends, so that they might enjoy their favorite dishes at each other's house" (553). The text makes clear, however, that "unamiable" is an understatement. Lucia's refusal is tantamount to a declaration of war. At the Tilling premiere of the dish, Miss Mapp takes an extralarge helping in order to have a better chance at guessing the ingredients. But the attempt, though it starts out well enough, ends in Mapp's further frustration. "There was cheese; there were shrimps; there was cream; there were so many things that she felt like Adam giving names to the innumerable procession of different animals" (555). Here the text teases the reader with a partial list of ingredients, just as Lucia teases Mapp by refusing to reveal anything that Mapp cannot infer from the food in front of her.
+                <br><br>Soon, however, the issue seems to fade, and the two women make an uneasy peace even though Mapp has a "chronic grievance against Lucia for her hoarding the secret of the lobster" (561). Another request by Mapp for the recipe ends in another abrupt change of topic. While the reader is lulled into forgetting about the incident, getting the recipe becomes "a positive obsession" with Mapp, and she one day thinks of stealing this "apple of Desire" (588). She sneaks into Lucia's kitchen, takes down a titleless volume, turns the "leaves," and finds "the pearl of great price." The recipe begins with the "luscious words" "Take two hen lobsters."
+                <br><br>The diction of these passages is revelatory. First, the dish and the recipe for it take on religious qualities, both good and evil; they become alternately the animals of Eden, the forbidden apple that leads to the Fall, and the pearl of great price for which readers of the gospel are advised to sell everything else. Mapp's quest, then, becomes a religious one: the recipe will give her power (like Adam's), knowledge (like Eve's), and salvation, that is, restoration of her status as Tilling's monarch. What feminine readers of this text already know, that the recipe's social context gives it far more significance than that of a mere rule for cooking, the religious diction provides for readers less aware of the many nuances of recipe sharing.
+                <br><br>Another important implication of the diction is the conflation–effected by the phrase "luscious words"–of the embedded discourse that constitutes the recipe and its literal result. This conflation, like the religious language, expands the signification of the recipe and the significance of recipe sharing. Like a narrative, a recipe is reproducible, and, further, its hearers-readers-receivers are encouraged to reproduce it and, in <button class="popup-link" data-popup="history">reproducing it, to revise it and make it their own.</button>Folktales, ghost stories, jokes, and recipes willingly undergo such repetition and revision. Unlike the repetition of a narrative, however, a recipe's reproducibility can have a literal result, the dish itself. This kinship to the literality of human reproducibility, along with the social context of the recipe, contributes to the gendered nature of this form of embedded discourse. Margaret Homans in Bearing the Word suggests that women may value the literal more than men do, because, she claims, a daughter "retains the literal or presymbolic languages that the son represses at the time of his renunciation of his mother." Unlike men, whose entry into the symbolic or figurative order is, according to Freudian-Lacanian theory, a crisis, women's "entry into the symbolic order is only a gradual shift of emphasis". Men thus privilege the figurative and assign the literal a place as devalued as the place assigned women themselves. Romans's argument is too complex to reproduce here (Can one reproduce an argument? How literally?); but the relative literality of a recipe is clear (Homans acknowledges that literal literality would hypothetically destroy any text it actually entered), and if we accept Homans's and Chodorow's myth of women's language acquisition, such literality, in part by its analogy to women's reproductive capacity, which can be figurative or literal or both, resonates more significantly for female readers and writers.
+                <br><br>Elizabeth Mapp becomes, in Benson's text, a kind of map for the reading of the feminine significance of recipes. From the untitled (and therefore relatively nonfigurative) cookbook, the Ur-book perhaps of embedded narrative, she furtively copies the rule for lobster a la Riseholme. Lucia walks in just as Mapp has finished. Instead of the incident's ending as a result of the ensuing confrontation, instead, that is, of the victory of either Mapp or Lucia, the theft of the recipe takes a bizarre and resonant turn. The two women suddenly hear "a terrific roar and rush as of great flood waters released". And floodwaters they are, right outside Lucia's kitchen. Lucia turns the kitchen table upside down, the two women step into the makeshift ark (another use of religious allusion to reinforce the significance of the recipe), and the flood, "eddying fiercely round the submerged kitchen, took them out the doors that it had flung wide, and in a few minutes they were <button class="popup-link" data-popup="floating">floating away</button> over the garden and the hornbeam hedge". The two women, archrivals for the kingdom of Tilling, the instrument of power between them the recipe for lobster a la Riseholme, sail off on the kitchen table in a comic parody of the end of The Mill on the Floss.
+                <br><br>Literally, of course, the flood has nothing to do with Mapp's theft, but juxtaposed so deliberately in the text, the two incidents cannot but seem causally related. Stealing the recipe, the text implies, albeit comically, is not a harmless deed but a matter of concern to Nature herself. The two women who break the feminine code, one by withholding the recipe, one by lusting after and stealing it, bring in the floodwaters and undergo a ritualistic death, together. Mapp and Lucia are gone for weeks. Assumed dead, they are given a memorial service, and Georgie erects a cenotaph–on which is inscribed, "In death they were not divided". This use of Tom and Maggie's epitaph as comedy suggests the gendered difference between the pairs. While, that is, the death of the brother and sister in The Mill on the Floss implies perhaps the impossibility of the earthly reconciliation of male and female, the unexpected return of Mapp and Lucia implies the possibility of female reconciliation. And not only do the women survive but the purloined recipe emerges unscathed as well. In fact, the first Tilling gathering after the miraculous "return of the lost" is a luncheon hosted by Elizabeth Mapp to celebrate her engagement to Major Benjy. The main course is, of course, lobster a la Riseholme. The rivalry between the women has thus by no means lesened in their weeks at sea, but once they are back, the rivalry assumes an established place in Tilling society, Tilling residents having realized in the absence of Mapp and Lucia how much they have come to depend on this rivalry for the life of their town and for their entertainment. At the luncheon Lucia urges Mapp to come by and look at the recipe again. "Never mind if I'm in or not," she says, "you will find the recipe in a book on the kitchen shelf. But you know that don't you?" Lucia has, of course, no alternative now but to pretend to generosity (while revealing the theft to all of Tilling). The recipe here, finally (if reluctantly) shared, anticipates the new relationship between the women, no less rivalrous but rivalrous within an acknowledged context, rivalrous with rules. Significantly, "rule" has long been a synonym for recipe, which is, after all, a model rule; it allows, like the rules for the rivalry between Mapp and Lucia, infinite variations, while still maintaining almost complete reproducibility and literality. 
+                <br><br>Before we clear the main course, I would like to call attention again to the scene of the theft. Mapp opens the titleless book, sees the heading "Lobster a la Riseholme," and reads "Take two hen lobsters." While the text, then, allows Mapp to copy the rest of the recipe, it withholds the recipe from the reader. We know that the recipe uses cheese, shrimp, and cream. We know that it begins with two hen lobsters, but this recipe is, for us, forever fiction–like Mapp and Lucia (the "two hen lobsters" of the narrative), nonreproducible, nonliteral. And this withholding calls attention to the fictionality of the narrative itself and establishes thereby uncrossable boundaries between Tilling and real life.
+                <br><br>The final text I consider here, a woman's text, has no such boundaries. The text invites us to see it as literal, and the author herself has made clear that the novel, an account of the breakup of a marriage, is a thinly disguised account of the breakup of her own marriage. And since both the author and the erring ex-husband are persons of some national repute, the text itself refuses to decide not only whether it is cookbook or narrative, cookbook or autobiography, autobiography or novel but also whether it is journalism or autobiography or novel–or mudslinging. Key to the confusion is our dessert here: Key lime pie. In the film version of Heartburn, a version that excludes recipes and recipe sharing, the scene that is the book's climax is less than climactic. Rachel, having had enough of her husband's infidelities, hits him in the face, before company, with a <button class="popup-link" data-popup="pie">pie</button> she has brought to the gathering. Critics complained that the old pie-in-the-face routine was only moderately amusing and not particularly dramatic. In the novel, however, the scene really is climactic–and the reason is in 
+                <br><br>the recipe.
+                <br><br>Rachel Samstat, the pregnant heroine and narrator, writes cookbooks, and the cookbooks "do well," in part because "they're very personal and chatty–they're cookbooks in an almost incidental way". This "personal and chatty" style was, of course, characteristic of nearly all early cookbooks and, as we have seen, of the first few editions of The Joy of Cooking, and it continues to be popular in contemporary cookbooks like Alice Waters's Chez Panisse collections, Jeff Smith's Frugal Gourmet volumes, and Marcella Hazan's Italian series.
+                <br><br>Readers, Rachel knows, like their recipes embedded, so she writes "chapters about friends or relatives or trips or experiences and work[s] in the recipes peripherally". Not only does this description describe her cookbooks, however; it describes the task in which she is presently engaged, the narrative of the breakup of her marriage. She writes chapters about friends and relatives and trips and experiences–and works in recipes. And these recipes, mostly given, occasionally withheld, assume great significance in the narrative, significance of the sort with which we are now familiar. For example, the first recipe mentioned is for carrot cake. Rachel has just discovered that she is sharing her husband with Thelma Rice, that bland and sticky woman, and although Rachel is upset by Mark's infidelity, "the most mortifying" part of it is that she has just sent Thelma, in response to Thelma's request, her recipe for carrot cake, a recipe that Rachel has worked on after serving it to Thelma, among others, and deciding that it had too much crushed pineapple. To share a recipe–both to request one and to give one–Rachel implies, is an act of trust between women, a trust that Thelma has clearly betrayed. Interestingly, the recipe for carrot cake is one of the two withheld recipes in the narrative, withheld perhaps because, ineffective as a sign of trust between Rachel and Thelma, it could not be expected to carry the weight of recipe sharing between narrator and reader. 
+                <br><br>There are fifteen recipes in the text, from the sorrel soup touted on the book jacket to the perfect four-minute egg. The last recipe, the key recipe, is, of course, the recipe for Key lime pie. At this point in the story we have met Rachel's friends, we have shared, step by step, the discovery of her husband's affair with Thelma Rice, and we have in our possession fourteen of Rachel's recipes. The second to last chapter, in which we also share the "complicated Caesarean" delivery of her second child, ends with a dinner invitation for Rachel and Mark; the hostess asks her to bring a Key lime pie. The last chapter begins:
+
+                <br><br>If I had it to do over again, I would have made a different kind of pie. The pie I threw at Mark made a terrific mess, but a blueberry pie would have been even better, since it would have permanently ruined his new blazer, the one he bought with Thelma. But Betty said bring a Key lime pie, so I did. The Key lime pie is very simple to make. 
+
+                <br><br>The recipe follows. 
+                <br><br>Rachel then describes how, shopping for the ingredients, she discovers that Mark, after assuring her that his affair is over, has just boght Thelma a necklace that cost thousands of dollars. Every aspect of this pie has now been revealed to the reader. We have heard the request, accompanied Rachel on the shopping trip, and, most important of all, been given the recipe. The paragraph in which she actually throws the pie begins, "I looked at the pie sitting right there in front of me and suddenly it began to throb". Since we would expect Rachel's head to begin to throb at this conversation about people's true natures and their infidelities, attributing the throb to the pie reinforces Rachel's identification of herself with the literal result of her recipe. As the child to whom she has just given birth embodies the fiction of the happy marriage of Rachel and Mark, columnist for the Washington Post, so the Key lime pie embodies the fiction of the narrator herself. Like Mark Feldman, who steals all his friends' experiences as material for his column, Rachel turns event into story and food into recipe.
+                <br><br>The difference, however, is that with Rachel's recipes, she, and we, can turn it back again. In the end, the narrative itself becomes a kind of recipe–how to survive a disastrous marriage. And the recipe is this: turn it into a story, "because if I tell the story, I control the version…Because if I tell the story, I can get on with it". But a story, unlike a recipe, cannot be literally turned back again. Or can it? Nora Ephron, author, by letting us know that this is her version of the story of her disastrous marriage to Carl Bernstein, journalist for the Washington Post, hero of Watergate, does in a sense make the story literal. Like the recipes, it is first embedded in fiction, then literalized in the text, then given the possibility of literalization outside the text, not simply as advice but as Nora Ephron's version of real life. The Key lime pie is both dessert and dessert of this story–to modify Irma Rombauer's pun–dessert for Betty's dinner, Mark's dessert as an unfaithful husband, and the dessert of the text itself, coming as it does as end and climax. And it is a dessert to which we as readers have the recipe or key. No wonder, then, that the scene does not work in the film, where the pie is just a pie like any other pie and not a dessert to which the viewer has access, not a point of trust and inside knowledge between narrator and reader, not a wink from author to reader, not, that is, a pie that can be either eaten, read, or thrown into someone's face.
+                <br><br>The Key lime pie is dessert also to this text, a happy consequence of my decision to give you summer pasta instead of peach upside-down cake. But by way of conclusion, I want to return for a moment to the summer pasta. It was this process of thinking about the meaning of recipes and recipe giving that made me want to begin this text with a recipe, to embed a recipe in a text that meditates on the recipe as embedded discourse. I wanted to begin with a recipe in hopes of doing something of what Irma Rombauer does in The Joy of Cooking and what Nora Ephron does in Heartburn, in hopes, that is, of creating a persona readers could identify and trust, in hopes of creating readers who would, therefore, willingly suspend for a few pages not so much disbelief as academic skepticism. What importace, after all, can recipes have to the reading, writing mind? 
+               <br><br>I was interested, too, in my recipe sharing as gendered discourse. Would women readers more easily see my methods and my meanings? Would they more easily appreciate the literality of the discourse, more easily enter into the context of Ephron's narrative, Benson's Tilling, Rombauer's cookbook, and my own reflections? Would the tensions that academic women face between the domestic and the professional make it more or less difficult for them to extend credibility toward a writer who begins with a recipe? Jane Watson in Mary Gordon's Men and Angels claims that women professionals who can cook should never admit it if they want to maintain credibility. "This cooking," she says, "can be a dangerous thing for a woman…You must never cook a meal for your colleagues, my dear; it makes them imagine a chink in your armor. It makes them think you have too much free time". Is she right? Do I erode my credibility with male academics by this feminine interest in cooking, cookbooks, and recipes? 
+                <br><br>I also wonder if, like Irma Rombauer, I can prompt you, the readers, to respond; if, by speaking the language of the recipe, I can invite answers to these questions for inclusion in my subsequent, revised editions. Will you, as a result of my attempt at recipe sharing, find it easier to argue with me, to point out better examples than the ones I have used, to send me stories, heartwarming or heartburning, about recipe sharing?
+                <br><br>And, finally, will you try my summer pasta?
+                <br><br>The peach upside-down cake recipe, by the way, is in The Joy of Cooking, all editions. Halve the two sugars and if, as I do, you like a dense, Europeanstyle cake, don't bother to separate the eggs.`
+            },
+            performed: {
+                title: "Consider the Recipe",
+                content: `Kyla Tompkins<br><br>The recipe contains grammatical and syntactic conventions that demand an analysis in which attention is paid to form, consistency, and sequence as well as the moments of narrative and poetic defamiliarization that have generally been favored by literary critics. Such attention, I argue, opens a window into the daily intertwining of past, present, and the future, inscribing time as it happens on the local scale of quotidian aesthetic production.
+                <br><br>Consider a recipe that begins: “Take 40 or 50 young swallowes wn they be ready to fly out of their nests.”1 In the early modern period, as today, recipes–or, “receipts,” which are not always associated with food, but also with medicine and other household items–often begin with the imperative, understood here as both a tense and a mood.2 In this text, brought from England to Massachusetts and found in a box of manuscript cookery books at the American Antiquarian Society, the painstakingly handwritten text conveys a sense of continuity between an authorial voice from the past–a past both temporally and geographically distant–and the performative, the repetitive and active making of, the present and future.
+                <br><br>The imperative tense implies both an “I”–the speaker or author of the recipe–and a “you”–the reader–while the imperative tone commands without the social lubrication of the polite invitation. The recipe thus exists as an ongoing command–”you: do this”–implying a hierarchical relationship in which the past-invoked as an eternal present tense–may command the future. At the same time, the recipe evokes a temporality in which the past imagines the future–the quite beautiful “wn swallowes be ready to fly”–as a moment of possible improvisation for the reader and cook.
+               <br><br>Indeed the text, for “Water of Swallowes, an Exelent receipt,” does allow for a certain amount of variation. It is thus also a hypothetical, listing as it does a variety of conditions that the water will treat: “good against ye passion of ye heart or passion of ye mother, for ye falling sickness, for a suddain fit, for ye dead palsey, for ye apoplexie leathergie or any other impediment from ye head” and allowing for new versions of itself: “if ye can not get so many swallowes at one time as one have prescribed, then take as many as ye have kill ym & putt ym into an oven.”
+                <br><br>Scribbled into family bibles or onto envelopes, cut from newspapers and stuffed into other books, recipes (and cookbooks) are often discarded as marginalia and ephemera, left behind as the archival traces of labor that is both minoritized and quotidian.3 A recipe, unlike a poem or a novel, will never be taken as complete unto itself: we assume that other, often entirely orally passed–down, iterations preceded it–other recipes for “waters,” infusions, and decoctions–and we assume many other recipes will follow. Recipes are never finished: they morph across time as foodways are handed down and changed, as migration, ecology, technology impact and are impacted by human hunting, farming, cooking and eating cultures. Certainly the recipe references, with pragmatic literalness, a set of objects and actions that are meant to signify unto themselves only; butter is butter, curry powder is only that. And in fact, to ignore the exactness of those references is at times to risk recipe failure. A recipe is thus, on first glance, missing some of the qualities that we have come to associate with, for instance, lyric poetry, the genre whose nonnarrative form the recipe most superficially resembles but whose rhetorical qualities the recipe may not perform: obscurity, metaphor, semantic polyvalence.4
+               <br><br>Nonetheless, in the nineteenth century, recipes were often transposed into poetry:   <br><br>
+
+                Corn Bread<br>
+                Two cups Indian; one cup wheat;<br>
+                One cup sour milk; one cup sweet;<br>
+                One good egg that you will beat;<br>
+                One-half cup molasses, too;<br>
+                One-half cup sugar add thereto,<br>
+                With one spoon butter, new,<br>
+                Salt and soda each a teaspoon.<br>
+                Mix up quick and bake it soon;<br>
+                Then you’ll have corn bread complete,<br>
+                Best of all corn bread you meet.<br>
+                <br>
+
+                Breakfast Dish<br>
+                Cut smoothly from a wheaten loaf<br>
+                Ten slices, good and true,<br>
+                And brown them nicely, o’er the coals,<br>
+                As you for toast would do.<br>
+                Prepare a pint of thickened milk,<br>
+                Some cod-fish shredded small;<br>
+                And have on hand six hard-boiled eggs,<br>
+                Just right to slice withal.<br>
+                Moisten two pieces of the bread,<br>
+                And lay them in a dish,<br>
+                Upon them slice a hard-boiled egg,<br>
+                Then scatter o’er with fish.<br>
+                And for a seasoning you will need<br>
+                Of pepper just one shake,<br>
+                Then spread above the milky juice,<br>
+                And this one layer make.<br>
+                And thus, five times, bread, fish and egg,<br>
+                Or bread and egg and fish,<br>
+                Then place one egg upon the top,<br>
+                To crown this breakfast dish.
+
+
+                <br><br>Although print and not manuscript, these recipes continue the use of the imperative tense. Here, however, by borrowing from the musicality of lyric song, these recipes bridge another gap: that between the oral and the written. The meter of the poem prescribes a rhythm to the work of cooking: cut smoothly, brown nicely, layer, and repeat. It also allows for a cook to memorize the recipe and move away from the book, not only to not dirty the pages, one imagines (though the crumbs and fragments and smudges of a well–used cookbook are surely part of its delights), but also to allow everyday life to continue without having to interrupt work to consult a guiding text.
+                <br><br>While sometimes descriptive and always denotative, a recipe is rarely intended to be connotative: we don’t think of recipes as indexing more than what they describe, of exceeding, as art often does, the bounds of what it most obviously says. Perhaps this is because we think of the recipe less as having an ideal form, as having generic conventions, than we do the poem or novel (even when they are striving against that form) and more as a text with limited work to do: to offer a set of instructions that should provide reproducible results.7 This latter sense is almost purely a result of the home economics movement, which sought to rationalize domestic labor by borrowing from science to standardize the recipe form. Then too we need pay mind to the recipe’s particular relationship to copyright history: since the instantiation of copyright as a legally enforceable concept in the nineteenth century, the recipe has been legally defined as a formula and therefore noncopyrightable.8 A recipe belongs to everyone; it must be reproducible: it is only the text surrounding the recipe and the style in which it is written that cannot legally be copied.
+               <br><br>And yet, textuality seems a poor container for the worlds hinted at by the recipe: just as we understand a recipe to be something that is written down and passed on–that is received by someone else, as the Latin roots of the word itself imply-there is a world of culinary knowledge passed on beyond just words, a field of embodied knowledges, movements, flavors, smells, gestures, and habits that is only hinted at by its own textual remains.9 “Mix up quick and bake it soon”: recipes demand to be done, to be experienced. They choreograph the present by performing: by executing something that has already been imagined.
+                <br><br>It is this “doingness” of the recipe, if I may call it that, its embeddedness in the temporality of the everyday that makes it so different from other kinds of text.10 This sense of time, perhaps, is why the recipe has been taken up by (largely women’s) literature in the twentieth century, in the genre of writing that has come to be known as recipistolary writing, narrative interspersed with recipes.11 For example, The Alice B. Toklas Cookbook, perhaps the seminal text in the modern literary history of food culture, consistently interrupts the narrative flow of recollection with a recipe:
+
+                <br><br>Many times I held the thought to kill a stupid or obstinate cook. Then a gay and enchanting Austrian came. [Frederich] was the perfect cook. He told us that he and Hitler had been born in the same village and that anyone in the village was like all the others and that they were all a little strange. This was in 1936 and we already knew Hitler was very strange indeed. [Frederich] had been for several years a cook at Frau Sacher’s restaurant and frequently baked us the well known
+                <br><br>Sacher Tort
+                <br><br>Cream 2 cup butter, gradually add 1 cup sugar, the grated peel of 1 lemon, 4ozs. melted chocolate, the yolks of six eggs, fold in the beaten whites of six eggs and three tablespoons of flour. Butter and flour a flat cake pan and bake for 40 minutes in a 325° oven. Let cool in pan…12
+
+                <br><br>This shift between epic historical time–the invocation of the period leading up to the Second World War–and the mundane present tense of the recipe is marked by a caesura in the sentence that leads up to the capitalized (and guttural) title, “Sacher Torte.” While the recipe marks the everyday as a choreographed series of discrete and uneven temporal movements and gestures–creaming, gradually adding, folding, baking for 40 minutes, cooling–the formal contrast between World War II and the domestic life of two Jewish lesbian aesthetes produces what we might call a camp effect in the juxtaposition between war and chocolate, genocide and dessert. Adding to that effect, the recipe inverts the hierarchical relationship between history and the quotidian in the contrast between the “well known-ness,” as it were, of the recipe, which gives the sense of a knowledge held by many across a horizon of shared time, and the retrospective failure of local historical knowledge, held by too few: “we already knew Hitler was very strange.”
+                <br><br>We might argue that recipes, so often considered marginal to the literary archive and historical record, consistently reference what we might call micro-theories and micro-performances of time, exhibiting a now-ness that might explain the vogue for recipes in twentieth-century literature, a century in which the sense of time has been under constant assault. A recipe is not necessarily a poem, although there are poems that are recipes; rather, the recipe choreographs the everyday, marrying the imperatives and wisdom of the past to the contingencies of the present in a form that perhaps finds better analogy in dance notation than in scientific formula in that it is, by definition, always subject to improvisation.13
+                <br><br>The recipe is an evolving textual form with a history of its own, one that deserves to be recorded: via the textual remains and cultural production of a diverse set of authors, artists, and everyday historical actors, the recipe valorizes the place of culinary work in binding the fabric of the everyday into something we call “time,” and links that work to the project of living within, and writing, history.14`
+            },
+            
+            joy: {
+                title: "Joy of Cooking Reditions",
+                content: `<img src="https://cdn.apartmenttherapy.info/image/upload/f_auto,q_auto:eco,c_fill,g_center,w_730,h_913/k%2Farchive%2F52264a122bc3623a2fb8ec015a1f8f5a78333fc9">Reeditions and reprints of The Joy of Cooking by Irma S. Rombauer`
+            },
+
+            marion: {
+                title: "Marion and Irma Rombauer",
+                content: `<img src="https://theculinarycellar.com/wp-content/uploads/2011/05/Joy+of+Cooking+authors2.jpg">Irma Rombauer with her Daughter Marion Rombauer Becker`
+            },
+
+            floating: {
+                title: "Mapp and Lucia",
+                content: `<img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjmPAV8sl6oFV_CMgQzmGKSWzMWUJmuo5GMgplOXzMizE5R9vfnPrjdiPkJwF5gyQyScVfNA0sHo2T0CBDlyMzxbiPMWIYlVu-d5eUogz3nAvGhQzi9p0SMB1O-Ih-gQtcT9yO86UWNiJ4_/s1600/vlcsnap-2012-02-18-17h45m47s101.png">Mapp (Prunella Scales) and Lucia (Geraldine McEwan) floating on the upside down kitchen table from TV Series Mapp & Lucia (1985)`
+            },
+
+            pie: {
+                title: "Heartburn",
+                content: `<img src="https://eatdrinkfilm.wordpress.com/wp-content/uploads/2015/02/heartburn-klp-2.jpg">Rachel Samstat (Meryl Streep) throws the Key Lime Pie on her husband, Mark Forman (Jack Nicholson), from Heartburn Movie (1986)`
+            },
+
+
+
+        };
+
+        // Stack to track open modals
+        let modalStack = [];
+        let isStackedMode = false;
+        let originalPositions = []; // Store original positions for return
+        const overlay = document.getElementById('overlay');
+
+        // Get random position within safe boundaries
+        function getRandomPosition() {
+            const isMobile = window.innerWidth <= 393;
+            const margin = isMobile ? 5 : 5; // percentage (can adjust mobile margin if needed)
+            const modalMaxWidth = isMobile ? window.innerWidth * 0.85 : Math.min(600, window.innerWidth * 0.8);
+            const modalMaxHeight = window.innerHeight * 0.8;
+            
+            const marginPxX = window.innerWidth * (margin / 100);
+            const marginPxY = window.innerHeight * (margin / 100);
+            
+            const maxX = window.innerWidth - modalMaxWidth - marginPxX;
+            const maxY = window.innerHeight - modalMaxHeight - marginPxY;
+            const minX = marginPxX;
+            const minY = marginPxY;
+            
+            // Ensure we have valid ranges
+            const x = Math.max(minX, Math.min(maxX, Math.random() * (maxX - minX) + minX));
+            const y = Math.max(minY, Math.min(maxY, Math.random() * (maxY - minY) + minY));
+            
+            return { x, y };
+        }
+
+        // Create modal element
+        function createModal(contentKey) {
+            const content = popupContent[contentKey];
+            if (!content) {
+                console.error('Content not found for key:', contentKey);
+                return null;
+            }
+
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.dataset.popupKey = contentKey;
+            
+            const position = getRandomPosition();
+            modal.style.left = position.x + 'px';
+            modal.style.top = position.y + 'px';
+            
+            // Generate unique z-index based on stack depth (above overlay at z-index 5)
+            modal.style.zIndex = 10 + modalStack.length;
+            
+            modal.innerHTML = `
+                <div class="modal-header">
+                    <div class="title">${content.title}</div>
+                    <button class="close-button" data-close-button>&times;</button>
+                </div>
+                <div class="modal-body">
+                    ${content.content}
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Add event listeners to new popup links
+            modal.querySelectorAll('.popup-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const targetPopup = link.dataset.popup;
+                    openModal(targetPopup);
+                });
+            });
+            
+            // Add close button listener
+            modal.querySelector('[data-close-button]').addEventListener('click', () => {
+                closeTopModal();
+            });
+            
+            return modal;
+        }
+
+        // Open modal
+        function openModal(contentKey) {
+            console.log('Opening modal for:', contentKey);
+            
+            // Check if this is the recipe trigger
+            if (contentKey === 'recipe') {
+                stackModalsToRight();
+                return;
+            }
+            
+            // Dim previous top modal if it exists
+            if (modalStack.length > 0) {
+                const prevModal = modalStack[modalStack.length - 1];
+                prevModal.classList.remove('active');
+                prevModal.classList.add('dimmed');
+            }
+            
+            const modal = createModal(contentKey);
+            if (!modal) {
+                console.error('Failed to create modal');
+                return;
+            }
+            
+            modalStack.push(modal);
+            
+            // Store original position
+            originalPositions.push({
+                left: modal.style.left,
+                top: modal.style.top,
+                width: modal.style.width
+            });
+            
+            // Show overlay if first modal
+            if (modalStack.length === 1) {
+                overlay.classList.add('active');
+                document.body.classList.add('no-scroll');
+            }
+            
+            // Force reflow to ensure transition works
+            modal.offsetHeight;
+            
+            // Animate in
+            requestAnimationFrame(() => {
+                modal.classList.add('active');
+            });
+        }
+
+        // Close top modal
+        function closeTopModal() {
+            if (modalStack.length === 0) return;
+            
+            const modal = modalStack.pop();
+            originalPositions.pop();
+            modal.classList.remove('active');
+            
+            setTimeout(() => {
+                modal.remove();
+            }, 200);
+            
+            // Restore previous modal or hide overlay
+            if (modalStack.length > 0) {
+                const prevModal = modalStack[modalStack.length - 1];
+                prevModal.classList.remove('dimmed');
+                prevModal.classList.add('active');
+            } else {
+                overlay.classList.remove('active');
+                document.body.classList.remove('no-scroll');
+            }
+        }
+
+        // Stack all modals to the right side (desktop) or bottom (mobile)
+        function stackModalsToRight() {
+            if (modalStack.length === 0) return;
+            
+            isStackedMode = true;
+            const isMobile = window.innerWidth <= 393;
+            
+            // Hide overlay
+            overlay.classList.remove('active');
+            overlay.classList.add('hidden');
+            
+            if (isMobile) {
+                // Mobile: Stack at bottom, occupying 1/3 of screen height
+                const stackHeight = window.innerHeight / 3;
+                const stackWidth = window.innerWidth - 20; // 10px margin on each side
+                
+                // Calculate offset for stacking effect
+                const maxOffset = 20;
+                const minOffset = 5;
+                const totalModals = modalStack.length;
+                const offset = Math.max(minOffset, Math.min(maxOffset, 100 / totalModals));
+                
+                // Position each modal in the stack
+                modalStack.forEach((modal, index) => {
+                    modal.classList.remove('active', 'dimmed');
+                    modal.classList.add('stacked');
+                    
+                    // Stack from bottom up, with first modal (oldest) at bottom
+                    const reverseIndex = totalModals - 1 - index;
+                    const bottomPosition = 10 + (reverseIndex * offset); // 10px base margin from bottom
+                    
+                    modal.style.left = '10px';
+                    modal.style.top = 'auto';
+                    modal.style.bottom = bottomPosition + 'px';
+                    modal.style.width = stackWidth + 'px';
+                    modal.style.maxWidth = stackWidth + 'px';
+                    modal.style.maxHeight = (stackHeight - 40) + 'px'; // Increased margin for better text visibility
+                    modal.style.zIndex = 10 + index;
+                    
+                    // Adjust modal-body max-height for stacked mobile modals
+                    const modalBody = modal.querySelector('.modal-body');
+                    if (modalBody) {
+                        modalBody.style.maxHeight = (stackHeight - 100) + 'px'; // Increased buffer for header and padding
+                        modalBody.style.paddingBottom = '20px'; // Extra padding at bottom
+                    }
+                });
+                
+            } else {
+                // Desktop: Stack on right side (existing behavior)
+                const stackWidth = 300;
+                const rightColumnLeft = window.innerWidth - stackWidth - 20;
+                
+                const maxOffset = 30;
+                const minOffset = 5;
+                const totalModals = modalStack.length;
+                const offset = Math.max(minOffset, Math.min(maxOffset, 150 / totalModals));
+                
+                modalStack.forEach((modal, index) => {
+                    modal.classList.remove('active', 'dimmed');
+                    modal.classList.add('stacked');
+                    
+                    const reverseIndex = totalModals - 1 - index;
+                    const topPosition = window.innerHeight * 0.1 + (reverseIndex * offset);
+                    
+                    modal.style.left = rightColumnLeft + 'px';
+                    modal.style.top = topPosition + 'px';
+                    modal.style.bottom = 'auto';
+                    modal.style.width = stackWidth + 'px';
+                    modal.style.maxWidth = stackWidth + 'px';
+                    modal.style.maxHeight = '80vh';
+                    modal.style.zIndex = 10 + index;
+                });
+            }
+            
+            // Make top modal clickable
+            const topModal = modalStack[modalStack.length - 1];
+            topModal.classList.add('top');
+            
+            // Add click handler to return
+            topModal.addEventListener('click', returnFromStack, { once: true });
+        }
+
+        // Return modals from stacked position
+        function returnFromStack() {
+            if (!isStackedMode) return;
+            
+            isStackedMode = false;
+            
+            // Show overlay again
+            overlay.classList.remove('hidden');
+            overlay.classList.add('active');
+            
+            // Return each modal to original position
+            modalStack.forEach((modal, index) => {
+                modal.classList.remove('stacked', 'top');
+                
+                const originalPos = originalPositions[index];
+                modal.style.left = originalPos.left;
+                modal.style.top = originalPos.top;
+                modal.style.bottom = 'auto'; // Reset bottom positioning
+                modal.style.width = originalPos.width;
+                modal.style.maxWidth = window.innerWidth <= 393 ? '85vw' : '80%';
+                modal.style.maxHeight = '80vh';
+                
+                // Reset modal-body max-height
+                const modalBody = modal.querySelector('.modal-body');
+                if (modalBody) {
+                    modalBody.style.maxHeight = '60vh';
+                    modalBody.style.paddingBottom = ''; // Reset padding
+                }
+                
+                // Dim all except the last (most recent)
+                if (index < modalStack.length - 1) {
+                    modal.classList.add('dimmed');
+                } else {
+                    modal.classList.add('active');
+                }
+                
+                modal.style.zIndex = 10 + index;
+            });
+        }
+
+        // Initialize first popup link
+        document.querySelectorAll('[data-popup]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetPopup = link.dataset.popup;
+                openModal(targetPopup);
+            });
+        });
+    </script>
+</body>
+</html>
